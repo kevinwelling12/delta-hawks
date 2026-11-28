@@ -107,5 +107,8 @@ templates, rebuilds and publishes the data, so a template change merged to main 
   data/entries.csv, the app winning for every name it has set, and rebuilds only when something changed. The panel compares with
   D.meta.entries (entries.csv as of the last rebuild) to show changes not in the projections yet. gate.js exposes DH_DB and DH_EMAIL.
   Tested in Chromium (desktop and iPhone size) with a stub Firestore on real data; WebKit was not available in the cloud session.
+- Tabs (2026-11-28, both portals): the open tab sits in the address (#meets) so Back, Forward and shared links work; on load the
+  address wins over the saved tab (dh_tab / dht_tab). Only the tab goes in the address, never an athlete or other name. Arrow keys,
+  Home and End move between tabs (one tab in the Tab order at a time). On phones the tab bar fades whichever edge hides tabs.
 - Don't call db.settings() with long-polling options: this SDK auto-detects by default and throws if forced.
 - Kevin prefers plain, direct writing: no em dashes, no filler.

@@ -18,7 +18,7 @@
 #dh-entries ul{list-style:none;margin:6px 0 18px;padding:0}
 #dh-entries li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.25))}
 #dh-entries li span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-#dh-entries li small{display:block;color:var(--faint);font-size:12px}
+#dh-entries li small{display:block;color:var(--muted);font-size:12px}
 #dh-entries .ev{display:flex;gap:6px;flex:none}
 #dh-entries .ev .chip{min-height:36px;padding:0 10px;font-size:14px}
 #dh-entries .ev .chip[data-v="no"][aria-pressed="true"]{background:var(--muted);border-color:var(--muted)}
