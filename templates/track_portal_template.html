@@ -54,8 +54,10 @@ td a{text-decoration:none}td a:hover,td a:focus-visible{text-decoration:underlin
 .tabs button{background:none;border:0;border-radius:0;color:#B5B5B5;padding:0 12px;min-height:48px;font:600 17px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
 @media (max-width:430px){.tabs-in{padding:0 4px}.tabs button{padding:0 8px;font-size:16px;letter-spacing:.04em}}
 @media (max-width:370px){.tabs button{padding:0 7px}}
-/* six tabs overflow on phones: fade the right edge while more tabs are hidden */
-.tabs-in.more{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
+/* tabs overflow on phones: fade whichever edge still hides tabs */
+.tabs-in.more-r{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
+.tabs-in.more-l{-webkit-mask-image:linear-gradient(to left,#000 82%,transparent);mask-image:linear-gradient(to left,#000 82%,transparent)}
+.tabs-in.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(to right,transparent,#000 18%,#000 82%,transparent)}
 .tabs button:hover{color:#fff}
 .tabs button[aria-selected="true"]{color:#fff;border-bottom-color:var(--hawk)}
 .tabs button:focus-visible{outline-offset:-3px}
@@ -65,7 +67,7 @@ td a{text-decoration:none}td a:hover,td a:focus-visible{text-decoration:underlin
 section{display:none}section.on{display:block}
 h2{font:700 clamp(26px,4.4vw,34px)/1.05 var(--cond);letter-spacing:.02em;text-transform:uppercase;margin:0 0 8px;text-wrap:balance}
 h3{font:700 22px/1.15 var(--cond);letter-spacing:.01em;margin:40px 0 10px}
-.sub{color:var(--muted);font-size:14px;margin:0 0 14px;max-width:68ch}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px;max-width:50ch;text-wrap:pretty}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .bar .pair{display:inline-flex;gap:8px}   /* Girls and Boys stay on one line */
 .chip{min-height:40px;border:1px solid var(--ctl);background:var(--bg);padding:0 16px;border-radius:6px;font:600 16px/1 var(--cond);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;color:var(--muted)}
@@ -147,7 +149,7 @@ details.more summary{text-decoration:underline;text-decoration-color:var(--mark)
 .kv b{font-family:var(--cond);font-weight:700;font-size:36px;line-height:1;font-variant-numeric:tabular-nums}
 .kv span{font-size:13px;color:var(--muted)}
 .note{background:var(--panel);border-left:3px solid var(--hawk);border-radius:0 8px 8px 0;padding:12px 16px;font-size:14px;margin:16px 0}
-.prose{max-width:68ch}.prose p,.prose li{margin:0 0 12px}
+.prose{max-width:68ch}.prose>p,.prose>ul,.prose>ol{max-width:50ch;text-wrap:pretty}.prose p,.prose li{margin:0 0 12px}
 sup.fn{font-size:.7em;color:var(--muted);margin-left:1px;font-weight:700}.fnote{margin-top:8px}
 
 /* charts */
@@ -191,7 +193,7 @@ details.more .list{margin-top:4px}
 input.tin{min-height:42px;width:6.5em;border:1px solid var(--ctl);border-radius:6px;padding:0 12px;font-size:16px;font-weight:600;background:var(--bg);font-variant-numeric:tabular-nums}
 input.tin[aria-invalid="true"]{border-color:#B3261E;box-shadow:inset 0 0 0 1px #B3261E}
 .prb{display:inline-block;vertical-align:.3em;margin-right:8px;padding:3px 6px 2px;border-radius:4px;background:var(--sel-bg);color:var(--sel-fg);font:700 14px/1 var(--cond);letter-spacing:.06em;text-decoration:none}
-.prb.old{background:transparent;color:var(--faint);box-shadow:inset 0 0 0 1.5px var(--line)}
+.prb.old{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <body>
@@ -290,12 +292,24 @@ const bestOf=xs=>xs.reduce((b,x)=>!b||better(x,b)?x:b,null);
 const ORDER=['100 Meters','200 Meters','400 Meters','800 Meters','1500 Meters','1600 Meters','1 Mile','3000 Meters','3200 Meters'];
 const evSort=(a,b)=>{const i=ORDER.indexOf(a),j=ORDER.indexOf(b);return (i<0?99:i)-(j<0?99:j)||a.localeCompare(b)};
 $('#updated').textContent='Data updated '+fdate(D.meta.as_of)+'.';
-function show(tab){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
- const sel=document.querySelector(`nav button[data-tab="${tab}"]`);if(sel)sel.scrollIntoView({block:'nearest',inline:'nearest'});
+// tabs: arrow keys move between tabs; the open tab sits in the address (#meets) so Back and shared links work.
+// Only the tab goes in the address, never an athlete.
+const tabOf=h=>{const t=/^#\w+$/.test(h)?h.slice(1):'',b=t&&document.querySelector(`nav [data-tab="${t}"]`);return b&&!b.hidden?t:null};
+document.querySelectorAll('nav [role=tab]').forEach(b=>{b.id='tab-'+b.dataset.tab;b.setAttribute('aria-controls',b.dataset.tab);const s=document.getElementById(b.dataset.tab);if(s)s.setAttribute('aria-labelledby',b.id)});
+function show(tab,how){const sel=document.querySelector(`nav [data-tab="${tab}"]`);if(!sel||sel.hidden)return;
+ document.querySelectorAll('nav [role=tab]').forEach(b=>{const on=b===sel;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
+ sel.scrollIntoView({block:'nearest',inline:'nearest'});
  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===tab));
- try{localStorage.setItem('dht_tab',tab)}catch(e){} if(tab==='runner')drawProg()}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
-{const t=document.querySelector('.tabs-in'),f=()=>t.classList.toggle('more',t.scrollLeft+t.clientWidth<t.scrollWidth-4);t.addEventListener('scroll',f,{passive:true});addEventListener('resize',f);f()}
+ try{localStorage.setItem('dht_tab',tab)}catch(e){}
+ if(how!=='none'&&location.hash!=='#'+tab)try{history[how==='replace'?'replaceState':'pushState'](null,'','#'+tab)}catch(e){}
+ if(tab==='runner')drawProg()}
+document.querySelectorAll('nav [role=tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+document.querySelector('[role=tablist]').addEventListener('keydown',e=>{const bs=[...document.querySelectorAll('nav [role=tab]')].filter(b=>!b.hidden),i=bs.indexOf(document.activeElement);if(i<0)return;
+ const k={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:bs.length-1}[e.key];if(k===undefined)return;e.preventDefault();
+ const b=bs[(k+bs.length)%bs.length];show(b.dataset.tab);b.focus()});
+addEventListener('popstate',()=>show(tabOf(location.hash)||'roster','none'));
+// tabs overflow on phones: fade whichever edge still hides tabs
+{const t=document.querySelector('.tabs-in'),f=()=>{t.classList.toggle('more-l',t.scrollLeft>4);t.classList.toggle('more-r',t.scrollLeft+t.clientWidth<t.scrollWidth-4)};t.addEventListener('scroll',f,{passive:true});addEventListener('resize',f);f()}
 
 // roster: expected times by event, like the cross country roster
 let RG='F';const rSeason=true; // predictions cover this season's track team only; past athletes stay on the Athletes tab
@@ -403,13 +417,13 @@ function drawProg(){const el=document.getElementById('prog');if(!el||!progAth)re
  const step=[1,2,5,10,15,30,60].find(s=>(y1-y0)/s<=5)||120;
  for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step){add('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'var(--line)'});add('text',{x:L-6,y:Y(v)+4,'text-anchor':'end','font-size':12,fill:'var(--muted)'},lab(v))}
  years.forEach((y,i)=>{const x0=L+i*(pw+gap);add('line',{x1:x0,x2:x0+pw,y1:H-B,y2:H-B,stroke:'var(--muted)'});
-  [2,3,4,5,6].forEach(m=>{const t=new Date(y,m,1);if(t<W8[y][0]||t>W8[y][1])return;add('text',{x:X(t),y:H-B+16,'text-anchor':'middle','font-size':11,fill:'var(--muted)'},t.toLocaleDateString('en-US',{month:pw<150?'narrow':'short'}))});
+  [2,3,4,5,6].forEach(m=>{const t=new Date(y,m,1);if(t<W8[y][0]||t>W8[y][1])return;add('text',{x:X(t),y:H-B+16,'text-anchor':'middle','font-size':12,fill:'var(--muted)'},t.toLocaleDateString('en-US',{month:pw<150?'narrow':'short'}))});
   add('text',{x:x0+pw/2,y:H-6,'text-anchor':'middle','font-size':13,'font-weight':600,fill:'var(--ink)'},String(y));
   const s=rs.filter(p=>p.t.getFullYear()===y);if(s.length>=3){const xs=s.map(p=>(p.t-s[0].t)/864e5),ys=s.map(p=>p.y),mx=xs.reduce((a,b)=>a+b)/xs.length,my=ys.reduce((a,b)=>a+b)/ys.length,sxx=xs.reduce((a,x)=>a+(x-mx)**2,0);
    if(sxx>0){const b=xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0)/sxx;add('line',{x1:X(s[0].t),y1:Y(my+b*(0-mx)),x2:X(s[s.length-1].t),y2:Y(my+b*(xs[xs.length-1]-mx)),stroke:'var(--delta)','stroke-width':2,'stroke-linecap':'round',opacity:.85})}}});
  if(post.length){const x1=X(rs[rs.length-1].t),x2=X(post[0].t),xd=x2-x1>24?x1+12:(x1+x2)/2;
   add('line',{x1:xd,x2:xd,y1:T,y2:H-B,stroke:'var(--muted)','stroke-width':1.5,'stroke-dasharray':'4 4'});
-  add('text',{x:xd+5,y:T+10,'font-size':11,'font-weight':600,fill:'var(--muted)',stroke:'var(--card)','stroke-width':4,'paint-order':'stroke'},'After the Hawks');
+  add('text',{x:xd+5,y:T+10,'font-size':12,'font-weight':600,fill:'var(--muted)',stroke:'var(--card)','stroke-width':4,'paint-order':'stroke'},'After the Hawks');
   post.forEach(p=>add('rect',{x:X(p.t)-4.5,y:Y(p.y)-4.5,width:9,height:9,rx:2,fill:'var(--card)',stroke:'var(--delta)','stroke-width':2}))}
  rs.forEach(p=>p.conv?add('circle',{cx:X(p.t),cy:Y(p.y),r:4.5,fill:'var(--card)',stroke:'var(--delta)','stroke-width':2}):add('circle',{cx:X(p.t),cy:Y(p.y),r:5,fill:'var(--delta)',stroke:'var(--card)','stroke-width':2}));
  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;
@@ -474,7 +488,7 @@ document.querySelectorAll('#alumFilters [data-ag]').forEach(b=>b.onclick=()=>{AG
 renderRoster();evOpts();renderRecords();$('#runnerBody').innerHTML='<p class="sub" style="margin-top:8px">Pick an athlete to see their expected times, personal records and results. Or tap any name on the other tabs.</p>';renderMeet();
 renderAlumni();
 
-try{const t=localStorage.getItem('dht_tab');if(t)show(t)}catch(e){}
+{let t=tabOf(location.hash);if(!t)try{const s=localStorage.getItem('dht_tab');if(s)t=tabOf('#'+s)}catch(e){}show(t||'roster','replace')}
 </script>
 </body>
 </html>
