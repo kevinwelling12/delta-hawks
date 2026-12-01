@@ -328,7 +328,7 @@ function renderRoster(){const ev=$('#rosEvent').value;
  renderWatch()}
 function renderWatch(){const w=AT.filter(a=>a.this_season&&a.surprise&&Math.abs(a.surprise.z)>=1).sort((a,b)=>b.surprise.z-a.surprise.z);
  if(!w.length){$('#watch').innerHTML='';return}
- $('#watch').innerHTML=`<h3>Latest race vs expectations</h3><p class="sub">Athletes whose most recent distance race was well outside what their earlier races projected. Worth a check-in either way.</p><ul class="roster">${w.map(a=>{const s=a.surprise;
+ $('#watch').innerHTML=`<h3>Latest race vs expectations</h3><p class="sub">Athletes whose most recent distance race was well outside what their earlier races projected, faster or slower. Check in with them either way.</p><ul class="roster">${w.map(a=>{const s=a.surprise;
   return `<li><button data-ath="${esc(a.ath)}"><span class="rn">${esc(a.name)}</span><span class="rm">${esc(s.event)} at ${esc(s.meet)}, ${fdate(s.date)}: ${esc(s.mark)} vs ${fmt(s.expected)} expected</span>
   <span class="rt" style="font-size:24px">${s.pct>0?'+':''}${s.pct}%<small>${s.pct>0?'faster':'slower'} than expected</small></span></button></li>`}).join('')}</ul>`;
  document.querySelectorAll('#watch button').forEach(b=>b.onclick=()=>openRunner(b.dataset.ath))}
