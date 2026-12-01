@@ -50,7 +50,7 @@
     const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     return await new Response(s).text();
   }
-  async function loadData() {
+  async function loadData(retry = 1) {
     const cached = await cacheGet(KEY);
     let meta;
     try { meta = await db.doc('portals/' + KEY).get(); }
@@ -60,11 +60,14 @@
     if (cached && cached.version === m.version && cached.gz) return { ...cached, text: await gunzip(cached.gz) };
     const parts = await Promise.all(Array.from({ length: m.chunks }, (_, i) =>
       db.doc(`portals/${KEY}/chunks/${String(i).padStart(3, '0')}`).get()));
-    const arrs = parts.map(p => p.data().data.toUint8Array()), all = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0));
+    const arrs = parts.map(p => p.exists ? p.data().data.toUint8Array() : new Uint8Array()), all = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0));
     let o = 0; arrs.forEach(a => { all.set(a, o); o += a.length; });
+    // A publish overwrites the chunks in place, so a download during one can mix old and new chunks: read the version again and retry
+    let text;
+    try { text = await gunzip(all); } catch (e) { if (retry > 0) { await new Promise(r => setTimeout(r, 2000)); return loadData(retry - 1); } throw e; }
     const rec = { version: m.version, updated: m.updated, gz: all };   // saved compressed (about 1 MB); Safari handles that far better than a 10 MB string
-    cachePut(KEY, rec);
-    return { ...rec, text: await gunzip(all) };
+    cachePut(KEY, rec);                                                  // only a copy that opened is saved
+    return { ...rec, text };
   }
   function runApp(text) {
     $('#data').textContent = text;
